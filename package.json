@@ -4,7 +4,7 @@
   "private": true,
   "description": "Flakitha Nails - Portafolio y Agenda Multiplataforma",
   "scripts": {
-    "build": "bash ./vercel-build.sh",
-    "vercel-build": "bash ./vercel-build.sh"
+    "build": "[ -d _flutter ] || git clone https://github.com/flutter/flutter.git --depth 1 -b stable _flutter; ./_flutter/bin/flutter config --no-analytics && ./_flutter/bin/flutter pub get && ./_flutter/bin/flutter build web --release",
+    "vercel-build": "[ -d _flutter ] || git clone https://github.com/flutter/flutter.git --depth 1 -b stable _flutter; ./_flutter/bin/flutter config --no-analytics && ./_flutter/bin/flutter pub get && ./_flutter/bin/flutter build web --release"
   }
 }
