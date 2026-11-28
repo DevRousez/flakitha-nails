@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/supabase_config.dart';
 import '../../../../core/utils/responsive_layout.dart';
 import '../../../../core/utils/image_provider_helper.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -42,14 +40,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   late TextEditingController _avatarUrlController;
   late TextEditingController _bannerUrlController;
   final TextEditingController _newTagController = TextEditingController();
-  late TextEditingController _supabaseUrlController;
-  late TextEditingController _supabaseKeyController;
   final ImagePicker _imagePicker = ImagePicker();
   bool _showAvatarUrlInput = false;
   bool _showBannerUrlInput = false;
 
   bool _isSavingProfile = false;
-  bool _isSavingSupabase = false;
 
   @override
   void initState() {
@@ -83,10 +78,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         TextEditingController(text: currentProfile?.avatarUrl ?? '');
     _bannerUrlController =
         TextEditingController(text: currentProfile?.bannerUrl ?? '');
-    _supabaseUrlController =
-        TextEditingController(text: SupabaseConfig.url);
-    _supabaseKeyController =
-        TextEditingController(text: SupabaseConfig.anonKey);
   }
 
   @override
@@ -106,8 +97,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     _facebookController.dispose();
     _avatarUrlController.dispose();
     _bannerUrlController.dispose();
-    _supabaseUrlController.dispose();
-    _supabaseKeyController.dispose();
     _newTagController.dispose();
     super.dispose();
   }
@@ -181,64 +170,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         duration: const Duration(seconds: 2),
       ),
     );
-  }
-
-  Future<void> _saveSupabaseCredentials() async {
-    final url = _supabaseUrlController.text.trim();
-    final key = _supabaseKeyController.text.trim();
-
-    if (url.isEmpty || key.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor completa tanto la URL como la Anon Key de Supabase.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isSavingSupabase = true);
-
-    try {
-      await SupabaseConfig.saveConfig(url, key);
-
-      // Re-inicializar o inicializar el cliente
-      try {
-        await Supabase.initialize(
-          url: url,
-          anonKey: key,
-        );
-      } catch (e) {
-        // Puede que ya esté inicializado
-        debugPrint('Nota Supabase init: $e');
-      }
-
-      // Forzar recarga en el provider
-      ref.invalidate(studioProfileProvider);
-      ref.invalidate(portfolioListProvider);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('¡Conexión con Supabase configurada y sincronizada!'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al conectar Supabase: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSavingSupabase = false);
-      }
-    }
   }
 
   Future<void> _pickAvatarImage() async {
@@ -942,105 +873,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                                     color: Colors.white,
                                   ),
                                 ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 36),
-                      const Divider(height: 32, color: AppColors.surfaceMuted),
-
-                      // SECCIÓN BASE DE DATOS EN LA NUBE (SUPABASE)
-                      _buildSectionTitle('Conexión a Base de Datos en la Nube (Supabase)'),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Conecta tu base de datos Supabase para que los clientes vean tus fotos, videos y cambios de forma permanente en cualquier dispositivo.',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: SupabaseConfig.isConfigured ? AppColors.success.withValues(alpha: 0.5) : AppColors.surfaceMuted,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  SupabaseConfig.isConfigured ? Icons.cloud_done_rounded : Icons.cloud_queue_rounded,
-                                  color: SupabaseConfig.isConfigured ? AppColors.success : AppColors.roseGold,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    SupabaseConfig.isConfigured
-                                        ? 'Base de Datos Conectada y Sincronizada'
-                                        : 'Modo Local (Sin Supabase conectado aún)',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _supabaseUrlController,
-                              decoration: const InputDecoration(
-                                labelText: 'Project URL de Supabase',
-                                hintText: 'https://xyzcompany.supabase.co',
-                                prefixIcon: Icon(Icons.link_rounded, size: 20),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _supabaseKeyController,
-                              obscureText: true,
-                              decoration: const InputDecoration(
-                                labelText: 'API Anon Key de Supabase',
-                                hintText: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-                                prefixIcon: Icon(Icons.key_rounded, size: 20),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: _isSavingSupabase ? null : _saveSupabaseCredentials,
-                                icon: _isSavingSupabase
-                                    ? const SizedBox(
-                                        height: 16,
-                                        width: 16,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      )
-                                    : const Icon(Icons.save_rounded, size: 18),
-                                label: Text(
-                                  _isSavingSupabase ? 'Guardando...' : 'Guardar y Vincular Supabase',
-                                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryPinkDark,
-                                  side: const BorderSide(color: AppColors.roseGold),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
                       ),
                     ],
