@@ -20,6 +20,27 @@ class StudioProfileModel extends StudioProfile {
     required super.facebookUrl,
   });
 
+  factory StudioProfileModel.fromEntity(StudioProfile profile) {
+    return StudioProfileModel(
+      id: profile.id,
+      name: profile.name,
+      specialty: profile.specialty,
+      bio: profile.bio,
+      schedule: profile.schedule,
+      avatarUrl: profile.avatarUrl,
+      bannerUrl: profile.bannerUrl,
+      address: profile.address,
+      mapsUrl: profile.mapsUrl,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+      categories: profile.categories,
+      whatsAppNumber: profile.whatsAppNumber,
+      defaultWhatsAppMessage: profile.defaultWhatsAppMessage,
+      instagramUrl: profile.instagramUrl,
+      facebookUrl: profile.facebookUrl,
+    );
+  }
+
   factory StudioProfileModel.fromJson(Map<String, dynamic> json) {
     return StudioProfileModel(
       id: json['id'] as String,

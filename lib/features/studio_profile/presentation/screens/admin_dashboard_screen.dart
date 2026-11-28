@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/responsive_layout.dart';
@@ -981,15 +980,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
-                                          CachedNetworkImage(
-                                            imageUrl: item.isVideo
+                                          ImageProviderHelper.buildAdaptiveImage(
+                                            item.isVideo
                                                 ? (item.thumbnailUrl ??
                                                     item.mediaUrl)
                                                 : item.mediaUrl,
                                             fit: BoxFit.cover,
-                                            placeholder: (_, __) =>
+                                            placeholder:
                                                 Container(color: AppColors.surfaceMuted),
-                                            errorWidget: (_, __, ___) =>
+                                            errorWidget:
                                                 const Icon(Icons.broken_image),
                                           ),
                                           if (item.isVideo)

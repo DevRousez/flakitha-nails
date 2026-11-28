@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/responsive_layout.dart';
+import '../../../../core/utils/image_provider_helper.dart';
 import '../../domain/entities/portfolio_item.dart';
 import '../../domain/entities/studio_profile.dart';
 import 'image_detail_dialog.dart';
@@ -140,10 +140,10 @@ class _PortfolioCardState extends State<_PortfolioCard> {
               fit: StackFit.expand,
               children: [
                 // Imagen o miniatura
-                CachedNetworkImage(
-                  imageUrl: imageDisplayUrl,
+                ImageProviderHelper.buildAdaptiveImage(
+                  imageDisplayUrl,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => Container(
+                  placeholder: Container(
                     color: AppColors.surfaceMuted,
                     child: const Center(
                       child: CircularProgressIndicator(
@@ -152,7 +152,7 @@ class _PortfolioCardState extends State<_PortfolioCard> {
                       ),
                     ),
                   ),
-                  errorWidget: (context, url, error) => Container(
+                  errorWidget: Container(
                     color: AppColors.surfaceMuted,
                     child: const Icon(Icons.broken_image_outlined,
                         color: AppColors.roseGold),

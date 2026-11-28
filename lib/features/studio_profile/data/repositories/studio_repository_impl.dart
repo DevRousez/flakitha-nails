@@ -1,10 +1,19 @@
+import 'dart:convert';
 import 'dart:typed_data';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/portfolio_item.dart';
 import '../../domain/entities/studio_profile.dart';
 import '../../domain/repositories/studio_repository.dart';
+import '../models/portfolio_item_model.dart';
+import '../models/studio_profile_model.dart';
 
 class StudioRepositoryImpl implements StudioRepository {
-  // Estado local enriquecido para experiencia inmediata (Plug & Play)
+  static const String _profileKey = 'flakitha_nails_studio_profile';
+  static const String _portfolioKey = 'flakitha_nails_portfolio_items';
+
+  bool _initialized = false;
+
+  // Estado inicial por defecto para primera carga
   StudioProfile _profile = const StudioProfile(
     id: 'studio_flakitha_01',
     name: 'Flakitha Nails',
@@ -113,20 +122,50 @@ class StudioRepositoryImpl implements StudioRepository {
     ),
   ];
 
+  Future<void> _ensureInitialized() async {
+    if (_initialized) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Cargar perfil guardado si existe
+      final rawProfile = prefs.getString(_profileKey);
+      if (rawProfile != null) {
+        final Map<String, dynamic> json = jsonDecode(rawProfile);
+        _profile = StudioProfileModel.fromJson(json);
+      }
+
+      // Cargar portafolio guardado si existe
+      final rawPortfolio = prefs.getString(_portfolioKey);
+      if (rawPortfolio != null) {
+        final List<dynamic> list = jsonDecode(rawPortfolio);
+        _portfolio.clear();
+        _portfolio.addAll(
+          list.map((e) => PortfolioItemModel.fromJson(e as Map<String, dynamic>)),
+        );
+      }
+    } catch (_) {}
+    _initialized = true;
+  }
+
   @override
   Future<StudioProfile> getStudioProfile() async {
-    await Future.delayed(const Duration(milliseconds: 100));
+    await _ensureInitialized();
     return _profile;
   }
 
   @override
   Future<void> updateStudioProfile(StudioProfile profile) async {
-    await Future.delayed(const Duration(milliseconds: 150));
     _profile = profile;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final model = StudioProfileModel.fromEntity(profile);
+      await prefs.setString(_profileKey, jsonEncode(model.toJson()));
+    } catch (_) {}
   }
 
   @override
   Future<void> addCategory(String category) async {
+    await _ensureInitialized();
     final cleanCategory = category.trim();
     if (cleanCategory.isEmpty) return;
 
@@ -137,12 +176,13 @@ class StudioRepositoryImpl implements StudioRepository {
     if (!exists) {
       final updatedCategories = List<String>.from(_profile.categories)..add(cleanCategory);
       _profile = _profile.copyWith(categories: updatedCategories);
+      await updateStudioProfile(_profile);
     }
   }
 
   @override
   Future<List<PortfolioItem>> getPortfolioItems({String? category}) async {
-    await Future.delayed(const Duration(milliseconds: 80));
+    await _ensureInitialized();
     if (category == null || category == 'Todos' || category.isEmpty) {
       return List.unmodifiable(_portfolio);
     }
@@ -161,18 +201,21 @@ class StudioRepositoryImpl implements StudioRepository {
     required Uint8List fileBytes,
     required String fileName,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    // Si la categoría ingresada es nueva, registrarla en las categorías disponibles
+    await _ensureInitialized();
     await addCategory(category);
+
+    final isBase64Image = fileName.endsWith('.png') || fileName.endsWith('.jpg') || fileName.endsWith('.jpeg');
+    final mediaUrl = mediaType == MediaType.video
+        ? 'https://assets.mixkit.co/videos/preview/mixkit-woman-showing-her-manicure-40810-large.mp4'
+        : (isBase64Image
+            ? 'data:image/jpeg;base64,${base64Encode(fileBytes)}'
+            : 'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=800&q=80');
 
     final newItem = PortfolioItem(
       id: 'item_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
       category: category,
-      mediaUrl: mediaType == MediaType.video
-          ? 'https://assets.mixkit.co/videos/preview/mixkit-woman-showing-her-manicure-40810-large.mp4'
-          : 'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=800&q=80',
+      mediaUrl: mediaUrl,
       mediaType: mediaType,
       technique: technique,
       description: description,
@@ -181,12 +224,29 @@ class StudioRepositoryImpl implements StudioRepository {
     );
 
     _portfolio.insert(0, newItem);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final listJson = _portfolio
+          .map((e) => PortfolioItemModel.fromEntity(e).toJson())
+          .toList();
+      await prefs.setString(_portfolioKey, jsonEncode(listJson));
+    } catch (_) {}
+
     return newItem;
   }
 
   @override
   Future<void> deletePortfolioItem(String itemId) async {
-    await Future.delayed(const Duration(milliseconds: 150));
+    await _ensureInitialized();
     _portfolio.removeWhere((item) => item.id == itemId);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final listJson = _portfolio
+          .map((e) => PortfolioItemModel.fromEntity(e).toJson())
+          .toList();
+      await prefs.setString(_portfolioKey, jsonEncode(listJson));
+    } catch (_) {}
   }
 }

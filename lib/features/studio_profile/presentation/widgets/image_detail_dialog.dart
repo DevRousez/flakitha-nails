@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/image_provider_helper.dart';
 import '../../domain/entities/portfolio_item.dart';
 import '../../domain/entities/studio_profile.dart';
 
@@ -93,10 +93,10 @@ class ImageDetailDialog extends StatelessWidget {
                         panEnabled: true,
                         minScale: 1.0,
                         maxScale: 3.5,
-                        child: CachedNetworkImage(
-                          imageUrl: item.mediaUrl,
+                        child: ImageProviderHelper.buildAdaptiveImage(
+                          item.mediaUrl,
                           fit: BoxFit.contain,
-                          placeholder: (context, url) => const SizedBox(
+                          placeholder: const SizedBox(
                             height: 300,
                             child: Center(
                               child: CircularProgressIndicator(
@@ -104,7 +104,7 @@ class ImageDetailDialog extends StatelessWidget {
                               ),
                             ),
                           ),
-                          errorWidget: (context, url, error) => const SizedBox(
+                          errorWidget: const SizedBox(
                             height: 300,
                             child: Center(
                               child: Icon(Icons.broken_image_outlined, size: 50),

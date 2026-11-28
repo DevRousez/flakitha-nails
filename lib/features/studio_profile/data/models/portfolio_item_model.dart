@@ -14,6 +14,21 @@ class PortfolioItemModel extends PortfolioItem {
     super.likes,
   });
 
+  factory PortfolioItemModel.fromEntity(PortfolioItem item) {
+    return PortfolioItemModel(
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      mediaUrl: item.mediaUrl,
+      thumbnailUrl: item.thumbnailUrl,
+      mediaType: item.mediaType,
+      technique: item.technique,
+      description: item.description,
+      createdAt: item.createdAt,
+      likes: item.likes,
+    );
+  }
+
   factory PortfolioItemModel.fromJson(Map<String, dynamic> json) {
     return PortfolioItemModel(
       id: json['id'] as String,
