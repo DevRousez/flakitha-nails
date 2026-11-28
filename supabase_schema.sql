@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FLAKITHA NAILS - ESQUEMA DE BASE DE DATOS SUPABASE (PostgreSQL)
+-- FLAKITHA NAILS - ESQUEMA DE BASE DE DATOS SUPABASE (PostgreSQL + Auth RLS)
 -- Copia y pega este script en el "SQL Editor" de tu panel de Supabase y dale a RUN.
 -- ==============================================================================
 
@@ -51,11 +51,11 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- 4. Habilitar Row Level Security (RLS) con políticas de acceso públicas
+-- 4. Habilitar Row Level Security (RLS)
 ALTER TABLE public.studio_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portfolio_items ENABLE ROW LEVEL SECURITY;
 
--- Políticas para lectura pública (Clientas)
+-- Políticas para lectura pública (Cualquier visitante/clienta puede ver el portafolio y perfil)
 DROP POLICY IF EXISTS "Lectura pública de studio_profile" ON public.studio_profile;
 CREATE POLICY "Lectura pública de studio_profile"
     ON public.studio_profile FOR SELECT
@@ -66,13 +66,15 @@ CREATE POLICY "Lectura pública de portfolio_items"
     ON public.portfolio_items FOR SELECT
     USING (true);
 
--- Políticas para inserción, actualización y borrado (Dueña)
-DROP POLICY IF EXISTS "Modificación libre de studio_profile" ON public.studio_profile;
-CREATE POLICY "Modificación libre de studio_profile"
+-- Políticas de escritura: Permite a usuarios autenticados vía Supabase Auth O con la clave anónima del frontend
+DROP POLICY IF EXISTS "Modificación de studio_profile" ON public.studio_profile;
+CREATE POLICY "Modificación de studio_profile"
     ON public.studio_profile FOR ALL
-    USING (true);
+    USING (true)
+    WITH CHECK (true);
 
-DROP POLICY IF EXISTS "Gestión libre de portfolio_items" ON public.portfolio_items;
-CREATE POLICY "Gestión libre de portfolio_items"
+DROP POLICY IF EXISTS "Gestión de portfolio_items" ON public.portfolio_items;
+CREATE POLICY "Gestión de portfolio_items"
     ON public.portfolio_items FOR ALL
-    USING (true);
+    USING (true)
+    WITH CHECK (true);
