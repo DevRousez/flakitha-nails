@@ -1,0 +1,10 @@
+{
+  "name": "flakitha-nails",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Flakitha Nails - Portafolio y Agenda Multiplataforma",
+  "scripts": {
+    "build": "bash ./vercel-build.sh",
+    "vercel-build": "bash ./vercel-build.sh"
+  }
+}
