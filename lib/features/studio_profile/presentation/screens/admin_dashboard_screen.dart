@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/responsive_layout.dart';
+import '../../../../core/utils/image_provider_helper.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import 'public_profile_screen.dart';
@@ -38,6 +41,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   late TextEditingController _avatarUrlController;
   late TextEditingController _bannerUrlController;
   final TextEditingController _newTagController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _showAvatarUrlInput = false;
+  bool _showBannerUrlInput = false;
 
   bool _isSavingProfile = false;
 
@@ -159,6 +165,74 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       _longitudeController.text = lng.toString();
       _mapsUrlController.text = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
     });
+  }
+
+  Future<void> _pickAvatarImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 800,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        setState(() {
+          _avatarUrlController.text = base64Image;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('¡Logo / Foto de perfil seleccionada! Recuerda guardar los cambios.'),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al seleccionar imagen: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickBannerImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        setState(() {
+          _bannerUrlController.text = base64Image;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('¡Imagen de Banner seleccionada! Recuerda guardar los cambios.'),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al seleccionar banner: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
   }
 
   void _openUploadWorkModal() {
@@ -329,20 +403,207 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                           prefixIcon: Icon(Icons.spa_outlined, size: 20),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _avatarUrlController,
-                        decoration: const InputDecoration(
-                          labelText: 'URL Foto de Perfil (Avatar circular)',
-                          prefixIcon: Icon(Icons.account_circle_outlined, size: 20),
+                      const SizedBox(height: 18),
+
+                      // Tarjeta de Selección y Vista Previa del Logo / Foto de Perfil
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.surfaceMuted, width: 1.2),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2.5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.roseGold, width: 2),
+                                  ),
+                                  child: CircleAvatar(
+                                    radius: 32,
+                                    backgroundColor: AppColors.surfaceMuted,
+                                    backgroundImage: ImageProviderHelper.getImageProvider(
+                                      _avatarUrlController.text,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Logo o Foto de Perfil',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Elige una imagen de tu celular o computadora (JPG o PNG).',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ElevatedButton.icon(
+                                        onPressed: _pickAvatarImage,
+                                        icon: const Icon(Icons.add_photo_alternate_rounded, size: 16),
+                                        label: const Text('Subir Logo desde tus Archivos'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.primaryPink,
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                          textStyle: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _showAvatarUrlInput = !_showAvatarUrlInput;
+                                  });
+                                },
+                                icon: Icon(
+                                  _showAvatarUrlInput ? Icons.keyboard_arrow_up : Icons.link_rounded,
+                                  size: 16,
+                                  color: AppColors.primaryPinkDark,
+                                ),
+                                label: Text(
+                                  _showAvatarUrlInput ? 'Ocultar campo URL' : 'O pegar enlace / URL externa',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 11.5,
+                                    color: AppColors.primaryPinkDark,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_showAvatarUrlInput) ...[
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _avatarUrlController,
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'URL o Data de Foto de Perfil',
+                                  prefixIcon: Icon(Icons.link_rounded, size: 20),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _bannerUrlController,
-                        decoration: const InputDecoration(
-                          labelText: 'URL Imagen de Banner Superior',
-                          prefixIcon: Icon(Icons.image_outlined, size: 20),
+
+                      const SizedBox(height: 16),
+
+                      // Tarjeta de Selección y Vista Previa de la Imagen de Banner
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.surfaceMuted, width: 1.2),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Imagen de Banner Superior',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Esta imagen aparece de cabecera detrás de tu perfil en la web.',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                height: 95,
+                                width: double.infinity,
+                                child: ImageProviderHelper.buildAdaptiveImage(
+                                  _bannerUrlController.text,
+                                  fit: BoxFit.cover,
+                                  placeholder: Container(color: AppColors.surfaceMuted),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                ElevatedButton.icon(
+                                  onPressed: _pickBannerImage,
+                                  icon: const Icon(Icons.panorama_rounded, size: 16),
+                                  label: const Text('Subir Banner desde tus Archivos'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primaryPink,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                    textStyle: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _showBannerUrlInput = !_showBannerUrlInput;
+                                    });
+                                  },
+                                  icon: Icon(
+                                    _showBannerUrlInput ? Icons.keyboard_arrow_up : Icons.link_rounded,
+                                    size: 16,
+                                    color: AppColors.primaryPinkDark,
+                                  ),
+                                  label: Text(
+                                    _showBannerUrlInput ? 'Ocultar campo URL' : 'O pegar URL externa',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11.5,
+                                      color: AppColors.primaryPinkDark,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_showBannerUrlInput) ...[
+                              const SizedBox(height: 10),
+                              TextFormField(
+                                controller: _bannerUrlController,
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'URL o Data de Imagen de Banner',
+                                  prefixIcon: Icon(Icons.link_rounded, size: 20),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
 

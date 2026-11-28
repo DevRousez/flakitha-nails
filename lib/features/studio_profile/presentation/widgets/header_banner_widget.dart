@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/image_provider_helper.dart';
 import '../../domain/entities/studio_profile.dart';
 
 class HeaderBannerWidget extends StatelessWidget {
@@ -39,13 +39,13 @@ class HeaderBannerWidget extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CachedNetworkImage(
-                      imageUrl: profile.bannerUrl,
+                    ImageProviderHelper.buildAdaptiveImage(
+                      profile.bannerUrl,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
+                      placeholder: Container(
                         color: AppColors.surfaceMuted,
                       ),
-                      errorWidget: (context, url, error) => Container(
+                      errorWidget: Container(
                         color: AppColors.surfaceMuted,
                         child: const Icon(Icons.spa_outlined,
                             color: AppColors.roseGold, size: 40),
@@ -92,7 +92,8 @@ class HeaderBannerWidget extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 52,
                   backgroundColor: AppColors.surfaceMuted,
-                  backgroundImage: CachedNetworkImageProvider(profile.avatarUrl),
+                  backgroundImage:
+                      ImageProviderHelper.getImageProvider(profile.avatarUrl),
                 ),
               ),
             ),
