@@ -1,0 +1,48 @@
+import '../../domain/entities/portfolio_item.dart';
+
+class PortfolioItemModel extends PortfolioItem {
+  const PortfolioItemModel({
+    required super.id,
+    required super.title,
+    required super.category,
+    required super.mediaUrl,
+    super.thumbnailUrl,
+    super.mediaType,
+    super.technique,
+    super.description,
+    required super.createdAt,
+    super.likes,
+  });
+
+  factory PortfolioItemModel.fromJson(Map<String, dynamic> json) {
+    return PortfolioItemModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      category: json['category'] as String,
+      mediaUrl: json['mediaUrl'] as String,
+      thumbnailUrl: json['thumbnailUrl'] as String?,
+      mediaType: json['mediaType'] == 'video' ? MediaType.video : MediaType.image,
+      technique: json['technique'] as String?,
+      description: json['description'] as String?,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
+      likes: (json['likes'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'category': category,
+      'mediaUrl': mediaUrl,
+      'thumbnailUrl': thumbnailUrl,
+      'mediaType': mediaType == MediaType.video ? 'video' : 'image',
+      'technique': technique,
+      'description': description,
+      'createdAt': createdAt.toIso8601String(),
+      'likes': likes,
+    };
+  }
+}
