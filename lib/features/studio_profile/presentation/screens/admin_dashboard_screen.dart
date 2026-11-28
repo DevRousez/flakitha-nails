@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/responsive_layout.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
+import 'public_profile_screen.dart';
 import '../providers/studio_providers.dart';
 import '../widgets/upload_work_modal.dart';
 
@@ -171,7 +172,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   void _logout() {
     ref.read(authProvider.notifier).logout();
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(builder: (_) => const PublicProfileScreen()),
       (route) => false,
     );
   }
@@ -196,13 +197,29 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
               const SizedBox(height: 8),
               const Text('Inicia sesión como dueña para continuar.'),
               const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                },
-                child: const Text('Ir a Iniciar Sesión'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => const PublicProfileScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text('Volver al Portafolio'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    },
+                    child: const Text('Iniciar Sesión'),
+                  ),
+                ],
               ),
             ],
           ),

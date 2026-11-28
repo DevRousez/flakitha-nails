@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/responsive_layout.dart';
 import '../../../studio_profile/presentation/screens/admin_dashboard_screen.dart';
+import '../../../studio_profile/presentation/screens/public_profile_screen.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -48,6 +49,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Regresar a la página principal',
+          onPressed: () {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const PublicProfileScreen()),
+              (route) => false,
+            );
+          },
+        ),
         title: Text(
           'Acceso Exclusivo Dueña',
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.w700),
@@ -244,6 +255,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Botón claro para regresar a la página principal
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) => const PublicProfileScreen(),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 18,
+                          color: AppColors.primaryPinkDark,
+                        ),
+                        label: Text(
+                          'Regresar a la página principal',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryPinkDark,
+                          ),
                         ),
                       ),
                     ],
