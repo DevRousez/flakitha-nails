@@ -1,3 +1,4 @@
 * text=auto
 *.sh text eol=lf
+vercel-build.sh -crlf
 vercel-build.sh text eol=lf
