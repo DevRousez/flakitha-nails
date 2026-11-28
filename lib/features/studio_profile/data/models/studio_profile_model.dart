@@ -43,19 +43,19 @@ class StudioProfileModel extends StudioProfile {
 
   factory StudioProfileModel.fromJson(Map<String, dynamic> json) {
     return StudioProfileModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      specialty: json['specialty'] as String,
-      bio: json['bio'] as String,
-      schedule: json['schedule'] as String,
-      avatarUrl: json['avatarUrl'] as String,
-      bannerUrl: json['bannerUrl'] as String,
-      address: json['address'] as String,
-      mapsUrl: json['mapsUrl'] as String,
+      id: (json['id'] as String?) ?? 'studio_flakitha_01',
+      name: (json['name'] as String?) ?? 'Flakitha Nails',
+      specialty: (json['specialty'] as String?) ?? 'Nail Artist • Manicure • Pedicure',
+      bio: (json['bio'] as String?) ?? '',
+      schedule: (json['schedule'] as String?) ?? '',
+      avatarUrl: (json['avatar_url'] ?? json['avatarUrl'] ?? '') as String,
+      bannerUrl: (json['banner_url'] ?? json['bannerUrl'] ?? '') as String,
+      address: (json['address'] as String?) ?? '',
+      mapsUrl: (json['maps_url'] ?? json['mapsUrl'] ?? '') as String,
       latitude: (json['latitude'] as num?)?.toDouble() ?? 19.4290,
       longitude: (json['longitude'] as num?)?.toDouble() ?? -99.2078,
       categories: (json['categories'] as List<dynamic>?)
-              ?.map((e) => e as String)
+              ?.map((e) => e.toString())
               .toList() ??
           const [
             'Todos',
@@ -66,10 +66,10 @@ class StudioProfileModel extends StudioProfile {
             'Jelish',
             'Soft Gel',
           ],
-      whatsAppNumber: json['whatsAppNumber'] as String,
-      defaultWhatsAppMessage: json['defaultWhatsAppMessage'] as String,
-      instagramUrl: json['instagramUrl'] as String,
-      facebookUrl: json['facebookUrl'] as String,
+      whatsAppNumber: (json['whatsapp_number'] ?? json['whatsAppNumber'] ?? '') as String,
+      defaultWhatsAppMessage: (json['default_whatsapp_message'] ?? json['defaultWhatsAppMessage'] ?? '') as String,
+      instagramUrl: (json['instagram_url'] ?? json['instagramUrl'] ?? '') as String,
+      facebookUrl: (json['facebook_url'] ?? json['facebookUrl'] ?? '') as String,
     );
   }
 
@@ -91,6 +91,28 @@ class StudioProfileModel extends StudioProfile {
       'defaultWhatsAppMessage': defaultWhatsAppMessage,
       'instagramUrl': instagramUrl,
       'facebookUrl': facebookUrl,
+    };
+  }
+
+  Map<String, dynamic> toSupabaseJson() {
+    return {
+      'id': id,
+      'name': name,
+      'specialty': specialty,
+      'bio': bio,
+      'schedule': schedule,
+      'avatar_url': avatarUrl,
+      'banner_url': bannerUrl,
+      'address': address,
+      'maps_url': mapsUrl,
+      'latitude': latitude,
+      'longitude': longitude,
+      'categories': categories,
+      'whatsapp_number': whatsAppNumber,
+      'default_whatsapp_message': defaultWhatsAppMessage,
+      'instagram_url': instagramUrl,
+      'facebook_url': facebookUrl,
+      'updated_at': DateTime.now().toIso8601String(),
     };
   }
 }

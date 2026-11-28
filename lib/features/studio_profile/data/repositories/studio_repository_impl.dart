@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/supabase_config.dart';
 import '../../domain/entities/portfolio_item.dart';
 import '../../domain/entities/studio_profile.dart';
 import '../../domain/repositories/studio_repository.dart';
@@ -12,6 +14,15 @@ class StudioRepositoryImpl implements StudioRepository {
   static const String _portfolioKey = 'flakitha_nails_portfolio_items';
 
   bool _initialized = false;
+
+  SupabaseClient? get _supabase {
+    try {
+      if (SupabaseConfig.isConfigured) {
+        return Supabase.instance.client;
+      }
+    } catch (_) {}
+    return null;
+  }
 
   // Estado inicial por defecto para primera carga
   StudioProfile _profile = const StudioProfile(
@@ -124,17 +135,17 @@ class StudioRepositoryImpl implements StudioRepository {
 
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
+
+    // 1. Cargar caché local primero para rapidez
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      // Cargar perfil guardado si existe
       final rawProfile = prefs.getString(_profileKey);
       if (rawProfile != null) {
         final Map<String, dynamic> json = jsonDecode(rawProfile);
         _profile = StudioProfileModel.fromJson(json);
       }
 
-      // Cargar portafolio guardado si existe
       final rawPortfolio = prefs.getString(_portfolioKey);
       if (rawPortfolio != null) {
         final List<dynamic> list = jsonDecode(rawPortfolio);
@@ -144,7 +155,69 @@ class StudioRepositoryImpl implements StudioRepository {
         );
       }
     } catch (_) {}
+
+    // 2. Si Supabase está conectado, sincronizar en la nube
+    final client = _supabase;
+    if (client != null) {
+      try {
+        final profileData = await client
+            .from('studio_profile')
+            .select()
+            .eq('id', 'studio_flakitha_01')
+            .maybeSingle();
+
+        if (profileData != null) {
+          _profile = StudioProfileModel.fromJson(profileData);
+          await _saveLocalProfile();
+        } else {
+          // Si la tabla en Supabase está vacía, subir perfil inicial
+          final model = StudioProfileModel.fromEntity(_profile);
+          await client.from('studio_profile').upsert(model.toSupabaseJson());
+        }
+
+        final List<dynamic> portfolioData = await client
+            .from('portfolio_items')
+            .select()
+            .order('created_at', ascending: false);
+
+        if (portfolioData.isNotEmpty) {
+          _portfolio.clear();
+          _portfolio.addAll(
+            portfolioData
+                .map((e) => PortfolioItemModel.fromJson(e as Map<String, dynamic>)),
+          );
+          await _saveLocalPortfolio();
+        } else if (_portfolio.isNotEmpty) {
+          // Si la tabla de trabajos en Supabase está vacía, subir los de prueba iniciales
+          final listJson = _portfolio
+              .map((e) => PortfolioItemModel.fromEntity(e).toSupabaseJson())
+              .toList();
+          await client.from('portfolio_items').insert(listJson);
+        }
+      } catch (e) {
+        print('Nota: Conexión con Supabase en espera o sin conexión: $e');
+      }
+    }
+
     _initialized = true;
+  }
+
+  Future<void> _saveLocalProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final model = StudioProfileModel.fromEntity(_profile);
+      await prefs.setString(_profileKey, jsonEncode(model.toJson()));
+    } catch (_) {}
+  }
+
+  Future<void> _saveLocalPortfolio() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final listJson = _portfolio
+          .map((e) => PortfolioItemModel.fromEntity(e).toJson())
+          .toList();
+      await prefs.setString(_portfolioKey, jsonEncode(listJson));
+    } catch (_) {}
   }
 
   @override
@@ -156,11 +229,17 @@ class StudioRepositoryImpl implements StudioRepository {
   @override
   Future<void> updateStudioProfile(StudioProfile profile) async {
     _profile = profile;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final model = StudioProfileModel.fromEntity(profile);
-      await prefs.setString(_profileKey, jsonEncode(model.toJson()));
-    } catch (_) {}
+    await _saveLocalProfile();
+
+    final client = _supabase;
+    if (client != null) {
+      try {
+        final model = StudioProfileModel.fromEntity(profile);
+        await client.from('studio_profile').upsert(model.toSupabaseJson());
+      } catch (e) {
+        print('Error al guardar en Supabase: $e');
+      }
+    }
   }
 
   @override
@@ -224,14 +303,17 @@ class StudioRepositoryImpl implements StudioRepository {
     );
 
     _portfolio.insert(0, newItem);
+    await _saveLocalPortfolio();
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final listJson = _portfolio
-          .map((e) => PortfolioItemModel.fromEntity(e).toJson())
-          .toList();
-      await prefs.setString(_portfolioKey, jsonEncode(listJson));
-    } catch (_) {}
+    final client = _supabase;
+    if (client != null) {
+      try {
+        final model = PortfolioItemModel.fromEntity(newItem);
+        await client.from('portfolio_items').insert(model.toSupabaseJson());
+      } catch (e) {
+        print('Error al insertar trabajo en Supabase: $e');
+      }
+    }
 
     return newItem;
   }
@@ -240,13 +322,15 @@ class StudioRepositoryImpl implements StudioRepository {
   Future<void> deletePortfolioItem(String itemId) async {
     await _ensureInitialized();
     _portfolio.removeWhere((item) => item.id == itemId);
+    await _saveLocalPortfolio();
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final listJson = _portfolio
-          .map((e) => PortfolioItemModel.fromEntity(e).toJson())
-          .toList();
-      await prefs.setString(_portfolioKey, jsonEncode(listJson));
-    } catch (_) {}
+    final client = _supabase;
+    if (client != null) {
+      try {
+        await client.from('portfolio_items').delete().eq('id', itemId);
+      } catch (e) {
+        print('Error al eliminar de Supabase: $e');
+      }
+    }
   }
 }

@@ -17,6 +17,7 @@ dependencies:
 
   # Gestión de Estado & Arquitectura
   flutter_riverpod: ^2.4.9
+  supabase_flutter: ^2.8.0
 
   # Persistencia Local (Web localStorage / Android / iOS)
   shared_preferences: ^2.2.2
